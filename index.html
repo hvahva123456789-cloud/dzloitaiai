@@ -244,6 +244,10 @@
             letter-spacing: 1px;
             -webkit-user-select: none;
             user-select: none;
+            position: relative;
+            z-index: 35;
+            pointer-events: auto;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .restart-btn:active {
@@ -251,6 +255,10 @@
             box-shadow: 
                 0 3px 8px rgba(0,0,0,0.3),
                 inset 0 1px 0 rgba(255,255,255,0.4);
+        }
+
+        .restart-btn:focus {
+            outline: none;
         }
 
         .instructions {
@@ -283,7 +291,6 @@
             z-index: 15;
         }
 
-        /* Landscape mode optimization */
         @media (orientation: landscape) {
             .game-wrapper {
                 gap: 5px;
@@ -305,7 +312,6 @@
             }
         }
 
-        /* Tablet and larger screens */
         @media (min-width: 768px) {
             .game-container {
                 max-width: 400px;
@@ -339,7 +345,6 @@
             }
         }
 
-        /* High DPI screens */
         @media (min-resolution: 2dppx) {
             .pipe {
                 box-shadow: 
@@ -376,20 +381,16 @@
                 this.finalScoreElement = document.getElementById('finalScore');
                 this.difficultyLevel = document.getElementById('difficultyLevel');
                 
-                // Get game container dimensions
                 this.containerWidth = this.gameContainer.offsetWidth;
                 this.containerHeight = this.gameContainer.offsetHeight;
                 
-                // Game state
                 this.birdY = this.containerHeight * 0.45;
                 this.velocity = 0;
                 this.score = 0;
                 this.gameRunning = true;
                 this.pipes = [];
                 
-                // Difficulty settings
                 this.setDifficulty(difficulty);
-                
                 this.init();
             }
             
@@ -431,6 +432,10 @@
             }
             
             init() {
+                // Reset bird position and rotation
+                this.bird.style.transform = 'rotate(0deg)';
+                this.bird.style.top = this.birdY + 'px';
+                
                 // Touch and click events
                 this.gameContainer.addEventListener('click', () => this.jump());
                 this.gameContainer.addEventListener('touchstart', (e) => {
@@ -468,12 +473,10 @@
                 const groundHeight = this.containerHeight * 0.13;
                 const playableHeight = this.containerHeight - groundHeight;
                 
-                // Generate random pipe gap position
                 const gapY = Math.random() * (playableHeight * 0.4) + playableHeight * 0.2;
                 const topHeight = gapY - this.pipeGap / 2;
                 const bottomHeight = playableHeight - gapY - this.pipeGap / 2;
                 
-                // Create top pipe
                 const pipeTop = document.createElement('div');
                 pipeTop.className = 'pipe';
                 pipeTop.style.left = x + 'px';
@@ -487,7 +490,6 @@
                     pipeTop.appendChild(capTop);
                 }
                 
-                // Create bottom pipe
                 const pipeBottom = document.createElement('div');
                 pipeBottom.className = 'pipe';
                 pipeBottom.style.left = x + 'px';
@@ -504,7 +506,6 @@
                 this.gameContainer.appendChild(pipeTop);
                 this.gameContainer.appendChild(pipeBottom);
                 
-                // Track pipe state
                 this.pipes.push({
                     top: pipeTop,
                     bottom: pipeBottom,
@@ -515,20 +516,17 @@
             }
             
             updatePipes() {
-                // Generate new pipes at right edge
                 if (this.lastPipeX <= this.containerWidth - this.pipeInterval) {
                     this.createPipe(this.containerWidth + this.pipeWidth + 20);
                     this.lastPipeX = this.containerWidth + this.pipeWidth + 20;
                 }
                 
-                // Update all pipes
                 for (let i = this.pipes.length - 1; i >= 0; i--) {
                     const pipe = this.pipes[i];
                     pipe.x -= this.pipeSpeed;
                     pipe.top.style.left = pipe.x + 'px';
                     pipe.bottom.style.left = pipe.x + 'px';
                     
-                    // Increment score when bird passes pipe
                     const birdLeft = this.containerWidth * 0.08;
                     if (!pipe.scored && pipe.x + this.pipeWidth < birdLeft) {
                         this.score++;
@@ -536,7 +534,6 @@
                         pipe.scored = true;
                     }
                     
-                    // Remove off-screen pipes
                     if (pipe.x + this.pipeWidth < -20) {
                         pipe.top.remove();
                         pipe.bottom.remove();
@@ -548,11 +545,9 @@
             }
             
             updateBird() {
-                // Apply gravity and update bird position
                 this.velocity += this.gravity;
                 this.birdY += this.velocity;
                 
-                // Collision with ceiling
                 if (this.birdY < 5) {
                     this.birdY = 5;
                     this.velocity = 0;
@@ -561,7 +556,6 @@
                 const groundHeight = this.containerHeight * 0.13;
                 const birdHeight = this.containerHeight * 0.06;
                 
-                // Collision with ground
                 if (this.birdY > this.containerHeight - groundHeight - birdHeight) {
                     this.gameOver();
                     return;
@@ -577,17 +571,14 @@
                 const birdHeight = this.containerHeight * 0.06;
                 const birdBottom = this.birdY + birdHeight;
                 
-                // Check collision with pipes
                 for (let pipe of this.pipes) {
                     const pipeLeft = pipe.x;
                     const pipeRight = pipe.x + this.pipeWidth;
                     
-                    // Check if bird is in pipe's horizontal range
                     if (birdRight > pipeLeft && birdLeft < pipeRight) {
                         const topPipeBottom = pipe.gapY - this.pipeGap / 2;
                         const bottomPipeTop = pipe.gapY + this.pipeGap / 2;
                         
-                        // Check if bird collides with pipes
                         if (birdTop < topPipeBottom || birdBottom > bottomPipeTop) {
                             this.gameOver();
                             return;
@@ -614,28 +605,29 @@
             }
         }
 
-        // Global game instance
         let game;
         let currentDifficulty = 'easy';
 
         function startGame(difficulty = 'easy') {
-            // Clean up any existing pipes from previous game
             document.querySelectorAll('.pipe').forEach(pipe => pipe.remove());
             currentDifficulty = difficulty;
             game = new FlappyBird(difficulty);
         }
 
         function restartGame() {
-            // Hide game over screen and restart
-            game.gameOverElement.classList.add('hidden');
-            game.gameOverElement.style.display = 'none';
-            startGame(currentDifficulty);
+            const gameOverElement = document.getElementById('gameOver');
+            gameOverElement.classList.add('hidden');
+            gameOverElement.style.display = 'none';
+            
+            void gameOverElement.offsetWidth;
+            
+            setTimeout(() => {
+                startGame(currentDifficulty);
+            }, 50);
         }
 
-        // Initialize game when page loads
         window.addEventListener('load', () => startGame('easy'));
         
-        // Handle orientation change
         window.addEventListener('orientationchange', () => {
             setTimeout(() => {
                 if (!game.gameRunning) {
