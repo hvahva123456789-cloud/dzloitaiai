@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="theme-color" content="#87CEEB">
+    <title>Flappy Bird</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            overflow: hidden;
+            background: linear-gradient(135deg, #87CEEB 0%, #98D8E8 50%, #B0E0E6 100%);
+            font-family: 'Arial Black', Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            height: 100%;
+            max-width: 600px;
+            padding: 10px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+            font-size: 24px;
+            margin-bottom: 5px;
+            flex-shrink: 0;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 2 / 3;
+            min-height: 400px;
+            border: 4px solid #2c3e50;
+            background: linear-gradient(to bottom, 
+                #87CEEB 0%, 
+                #87CEEB 60%, 
+                #90EE90 100%);
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            border-radius: 10px;
+            cursor: pointer;
+            touch-action: none;
+            flex: 1;
+            max-height: 600px;
+        }
+
+        .bird {
+            position: absolute;
+            width: 2.8vw;
+            height: 2vw;
+            min-width: 28px;
+            min-height: 20px;
+            background: linear-gradient(145deg, #FFD700, #FFA500);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            left: 8vw;
+            top: 45%;
+            box-shadow: 
+                0 4px 8px rgba(0,0,0,0.3),
+                inset 0 1px 0 rgba(255,255,255,0.4);
+            z-index: 10;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .bird::before {
+            content: '';
+            position: absolute;
+            width: 1vw;
+            height: 0.7vw;
+            min-width: 10px;
+            min-height: 6px;
+            background: linear-gradient(145deg, #FF8C00, #FF7F50);
+            border-radius: 50%;
+            top: 15%;
+            right: 10%;
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.6);
+        }
+
+        .bird::after {
+            content: '';
+            position: absolute;
+            width: 0.6vw;
+            height: 0.4vw;
+            min-width: 5px;
+            min-height: 3px;
+            background: #FF4500;
+            border-radius: 50%;
+            top: 40%;
+            right: 8%;
+            transform: rotate(-20deg);
+        }
+
+        .pipe {
+            position: absolute;
+            width: 60px;
+            background: linear-gradient(180deg, 
+                #228B22 0%, 
+                #32CD32 50%, 
+                #228B22 100%);
+            box-shadow: 
+                inset 0 0 10px rgba(0,0,0,0.2),
+                0 2px 5px rgba(0,0,0,0.3);
+            z-index: 1;
+        }
+
+        .pipe-cap {
+            position: absolute;
+            width: 70px;
+            height: 30px;
+            background: linear-gradient(145deg, #228B22, #32CD32);
+            box-shadow: 
+                inset 0 2px 5px rgba(255,255,255,0.3),
+                0 2px 3px rgba(0,0,0,0.4);
+            border-radius: 5px 5px 0 0;
+        }
+
+        .score {
+            position: absolute;
+            top: 3%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: clamp(32px, 10vw, 48px);
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 
+                3px 3px 0 #2c3e50,
+                0 0 10px rgba(255,255,255,0.5);
+            z-index: 20;
+            letter-spacing: 2px;
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 13%;
+            background: linear-gradient(to top, 
+                #8B4513 0%, 
+                #A0522D 30%, 
+                #DEB887 100%);
+            z-index: 5;
+        }
+
+        .ground::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 20%;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 30px,
+                #654321 30px,
+                #654321 32px
+            );
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #fff;
+            font-size: clamp(24px, 8vw, 32px);
+            font-weight: bold;
+            text-shadow: 
+                3px 3px 0 #2c3e50,
+                0 0 20px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 30;
+            background: rgba(0,0,0,0.85);
+            padding: clamp(20px, 5vw, 40px);
+            border-radius: 15px;
+            border: 3px solid #FFD700;
+            animation: popIn 0.4s ease-out forwards;
+            max-width: 90%;
+        }
+
+        .game-over.hidden {
+            display: none !important;
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: translate(-50%, -50%) scale(0.6);
+                opacity: 0;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .final-score {
+            font-size: clamp(18px, 5vw, 26px);
+            margin: 15px 0;
+            color: #FFD700;
+        }
+
+        .restart-btn {
+            margin-top: 15px;
+            padding: clamp(10px 20px, 2vw 5vw, 12px 30px);
+            font-size: clamp(16px, 4vw, 18px);
+            font-weight: bold;
+            background: linear-gradient(145deg, #FFD700, #FFA500);
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 
+                0 6px 15px rgba(0,0,0,0.3),
+                inset 0 1px 0 rgba(255,255,255,0.4);
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .restart-btn:active {
+            transform: scale(0.95);
+            box-shadow: 
+                0 3px 8px rgba(0,0,0,0.3),
+                inset 0 1px 0 rgba(255,255,255,0.4);
+        }
+
+        .instructions {
+            position: absolute;
+            bottom: 3%;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: clamp(12px, 3vw, 14px);
+            font-weight: bold;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+            letter-spacing: 0.5px;
+            background: rgba(0,0,0,0.3);
+            padding: 6px 10px;
+            border-radius: 5px;
+            width: 85%;
+        }
+
+        .difficulty-level {
+            position: absolute;
+            top: 3%;
+            right: 3%;
+            background: rgba(255,255,255,0.9);
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-size: clamp(12px, 3vw, 14px);
+            font-weight: bold;
+            color: #2c3e50;
+            z-index: 15;
+        }
+
+        /* Landscape mode optimization */
+        @media (orientation: landscape) {
+            .game-wrapper {
+                gap: 5px;
+            }
+
+            h1 {
+                font-size: 20px;
+                margin-bottom: 2px;
+            }
+
+            .game-container {
+                aspect-ratio: 2 / 2.5;
+                min-height: 300px;
+            }
+
+            .bird {
+                width: 3vw;
+                height: 2.2vw;
+            }
+        }
+
+        /* Tablet and larger screens */
+        @media (min-width: 768px) {
+            .game-container {
+                max-width: 400px;
+                height: 600px;
+                aspect-ratio: unset;
+            }
+
+            .bird {
+                width: 34px;
+                height: 24px;
+                left: 80px;
+                top: 275px;
+            }
+
+            .bird::before {
+                width: 12px;
+                height: 8px;
+                min-width: 12px;
+                min-height: 8px;
+            }
+
+            .bird::after {
+                width: 6px;
+                height: 4px;
+                min-width: 6px;
+                min-height: 4px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+        }
+
+        /* High DPI screens */
+        @media (min-resolution: 2dppx) {
+            .pipe {
+                box-shadow: 
+                    inset 0 0 10px rgba(0,0,0,0.2),
+                    0 2px 5px rgba(0,0,0,0.3);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <h1>🐦 Flappy Bird</h1>
+        <div class="game-container" id="gameContainer">
+            <div class="score" id="score">0</div>
+            <div class="bird" id="bird"></div>
+            <div class="ground"></div>
+            <div class="difficulty-level" id="difficultyLevel">Easy</div>
+            <div class="game-over hidden" id="gameOver">
+                <div>Game Over!</div>
+                <div class="final-score">Final Score: <span id="finalScore">0</span></div>
+                <button class="restart-btn" onclick="restartGame()">Play Again</button>
+            </div>
+            <div class="instructions">Tap or Press SPACE to flap!</div>
+        </div>
+    </div>
+
+    <script>
+        class FlappyBird {
+            constructor(difficulty = 'easy') {
+                this.gameContainer = document.getElementById('gameContainer');
+                this.bird = document.getElementById('bird');
+                this.scoreElement = document.getElementById('score');
+                this.gameOverElement = document.getElementById('gameOver');
+                this.finalScoreElement = document.getElementById('finalScore');
+                this.difficultyLevel = document.getElementById('difficultyLevel');
+                
+                // Get game container dimensions
+                this.containerWidth = this.gameContainer.offsetWidth;
+                this.containerHeight = this.gameContainer.offsetHeight;
+                
+                // Game state
+                this.birdY = this.containerHeight * 0.45;
+                this.velocity = 0;
+                this.score = 0;
+                this.gameRunning = true;
+                this.pipes = [];
+                
+                // Difficulty settings
+                this.setDifficulty(difficulty);
+                
+                this.init();
+            }
+            
+            setDifficulty(difficulty) {
+                const settings = {
+                    easy: {
+                        gravity: 0.35,
+                        jumpPower: -8,
+                        pipeGap: 320,
+                        pipeSpeed: 1.5,
+                        pipeInterval: 300,
+                    },
+                    medium: {
+                        gravity: 0.5,
+                        jumpPower: -10,
+                        pipeGap: 260,
+                        pipeSpeed: 2.5,
+                        pipeInterval: 220,
+                    },
+                    hard: {
+                        gravity: 0.6,
+                        jumpPower: -11,
+                        pipeGap: 200,
+                        pipeSpeed: 3.5,
+                        pipeInterval: 180,
+                    }
+                };
+                
+                const config = settings[difficulty] || settings.easy;
+                this.gravity = config.gravity;
+                this.jumpPower = config.jumpPower;
+                this.pipeGap = config.pipeGap;
+                this.pipeSpeed = config.pipeSpeed;
+                this.pipeInterval = config.pipeInterval;
+                this.pipeWidth = 60;
+                this.lastPipeX = this.containerWidth;
+                
+                this.difficultyLevel.textContent = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+            }
+            
+            init() {
+                // Touch and click events
+                this.gameContainer.addEventListener('click', () => this.jump());
+                this.gameContainer.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    this.jump();
+                });
+                
+                // Keyboard event
+                document.addEventListener('keydown', (e) => {
+                    if (e.code === 'Space') {
+                        e.preventDefault();
+                        this.jump();
+                    }
+                });
+                
+                // Create initial pipes and start game loop
+                this.createPipe(this.containerWidth);
+                this.createPipe(this.containerWidth + this.containerWidth * 0.6);
+                this.gameLoop();
+            }
+            
+            jump() {
+                if (this.gameRunning) {
+                    this.velocity = this.jumpPower;
+                    this.bird.style.transform = 'rotate(-25deg)';
+                    setTimeout(() => {
+                        if (this.gameRunning) {
+                            this.bird.style.transform = 'rotate(0deg)';
+                        }
+                    }, 150);
+                }
+            }
+            
+            createPipe(x) {
+                const groundHeight = this.containerHeight * 0.13;
+                const playableHeight = this.containerHeight - groundHeight;
+                
+                // Generate random pipe gap position
+                const gapY = Math.random() * (playableHeight * 0.4) + playableHeight * 0.2;
+                const topHeight = gapY - this.pipeGap / 2;
+                const bottomHeight = playableHeight - gapY - this.pipeGap / 2;
+                
+                // Create top pipe
+                const pipeTop = document.createElement('div');
+                pipeTop.className = 'pipe';
+                pipeTop.style.left = x + 'px';
+                pipeTop.style.height = Math.max(0, topHeight) + 'px';
+                pipeTop.style.top = '0';
+                
+                if (topHeight > 0) {
+                    const capTop = document.createElement('div');
+                    capTop.className = 'pipe-cap';
+                    capTop.style.bottom = '-30px';
+                    pipeTop.appendChild(capTop);
+                }
+                
+                // Create bottom pipe
+                const pipeBottom = document.createElement('div');
+                pipeBottom.className = 'pipe';
+                pipeBottom.style.left = x + 'px';
+                pipeBottom.style.height = Math.max(0, bottomHeight) + 'px';
+                pipeBottom.style.bottom = groundHeight + 'px';
+                
+                if (bottomHeight > 0) {
+                    const capBottom = document.createElement('div');
+                    capBottom.className = 'pipe-cap';
+                    capBottom.style.top = '-30px';
+                    pipeBottom.appendChild(capBottom);
+                }
+                
+                this.gameContainer.appendChild(pipeTop);
+                this.gameContainer.appendChild(pipeBottom);
+                
+                // Track pipe state
+                this.pipes.push({
+                    top: pipeTop,
+                    bottom: pipeBottom,
+                    x: x,
+                    scored: false,
+                    gapY: gapY
+                });
+            }
+            
+            updatePipes() {
+                // Generate new pipes at right edge
+                if (this.lastPipeX <= this.containerWidth - this.pipeInterval) {
+                    this.createPipe(this.containerWidth + this.pipeWidth + 20);
+                    this.lastPipeX = this.containerWidth + this.pipeWidth + 20;
+                }
+                
+                // Update all pipes
+                for (let i = this.pipes.length - 1; i >= 0; i--) {
+                    const pipe = this.pipes[i];
+                    pipe.x -= this.pipeSpeed;
+                    pipe.top.style.left = pipe.x + 'px';
+                    pipe.bottom.style.left = pipe.x + 'px';
+                    
+                    // Increment score when bird passes pipe
+                    const birdLeft = this.containerWidth * 0.08;
+                    if (!pipe.scored && pipe.x + this.pipeWidth < birdLeft) {
+                        this.score++;
+                        this.scoreElement.textContent = this.score;
+                        pipe.scored = true;
+                    }
+                    
+                    // Remove off-screen pipes
+                    if (pipe.x + this.pipeWidth < -20) {
+                        pipe.top.remove();
+                        pipe.bottom.remove();
+                        this.pipes.splice(i, 1);
+                    }
+                }
+                
+                this.lastPipeX -= this.pipeSpeed;
+            }
+            
+            updateBird() {
+                // Apply gravity and update bird position
+                this.velocity += this.gravity;
+                this.birdY += this.velocity;
+                
+                // Collision with ceiling
+                if (this.birdY < 5) {
+                    this.birdY = 5;
+                    this.velocity = 0;
+                }
+                
+                const groundHeight = this.containerHeight * 0.13;
+                const birdHeight = this.containerHeight * 0.06;
+                
+                // Collision with ground
+                if (this.birdY > this.containerHeight - groundHeight - birdHeight) {
+                    this.gameOver();
+                    return;
+                }
+                
+                this.bird.style.top = this.birdY + 'px';
+            }
+            
+            checkCollisions() {
+                const birdLeft = this.containerWidth * 0.08;
+                const birdRight = birdLeft + (this.containerWidth * 0.08);
+                const birdTop = this.birdY;
+                const birdHeight = this.containerHeight * 0.06;
+                const birdBottom = this.birdY + birdHeight;
+                
+                // Check collision with pipes
+                for (let pipe of this.pipes) {
+                    const pipeLeft = pipe.x;
+                    const pipeRight = pipe.x + this.pipeWidth;
+                    
+                    // Check if bird is in pipe's horizontal range
+                    if (birdRight > pipeLeft && birdLeft < pipeRight) {
+                        const topPipeBottom = pipe.gapY - this.pipeGap / 2;
+                        const bottomPipeTop = pipe.gapY + this.pipeGap / 2;
+                        
+                        // Check if bird collides with pipes
+                        if (birdTop < topPipeBottom || birdBottom > bottomPipeTop) {
+                            this.gameOver();
+                            return;
+                        }
+                    }
+                }
+            }
+            
+            gameOver() {
+                this.gameRunning = false;
+                this.bird.style.transform = 'rotate(90deg)';
+                this.finalScoreElement.textContent = this.score;
+                this.gameOverElement.classList.remove('hidden');
+                this.gameOverElement.style.display = 'block';
+            }
+            
+            gameLoop() {
+                if (this.gameRunning) {
+                    this.updateBird();
+                    this.updatePipes();
+                    this.checkCollisions();
+                }
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+
+        // Global game instance
+        let game;
+        let currentDifficulty = 'easy';
+
+        function startGame(difficulty = 'easy') {
+            // Clean up any existing pipes from previous game
+            document.querySelectorAll('.pipe').forEach(pipe => pipe.remove());
+            currentDifficulty = difficulty;
+            game = new FlappyBird(difficulty);
+        }
+
+        function restartGame() {
+            // Hide game over screen and restart
+            game.gameOverElement.classList.add('hidden');
+            game.gameOverElement.style.display = 'none';
+            startGame(currentDifficulty);
+        }
+
+        // Initialize game when page loads
+        window.addEventListener('load', () => startGame('easy'));
+        
+        // Handle orientation change
+        window.addEventListener('orientationchange', () => {
+            setTimeout(() => {
+                if (!game.gameRunning) {
+                    restartGame();
+                }
+            }, 100);
+        });
+    </script>
+</body>
+</html>
